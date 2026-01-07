@@ -85,60 +85,6 @@ class VTC_3(ModelPlugin):
         return
 ```
 
-## Step 3. Add a DockerFile
-In the [overview](https://github.com/LAAC-LSCP/analysis-service/wiki/Overview) we noted that models are run in Docker, in a containerized environment. Such a container is defined by its DockerFile. For example, the current VTC model has a DockerFile that's a good example:
-
-```DockerFile
-FROM continuumio/miniconda3:latest AS conda-builder       # Use multi-stage for lighter images. This stage sets up Conda packages
-COPY vtc/voice-type-classifier ./voice-type-classifier/   # Copy the VTC folder into /voice-type-classifier/
-RUN cd ./voice-type-classifier && \                       # cd into said folder and create the conda environment
-    conda env create -f vtc.yml
-
-FROM python:3.13-slim AS poetry-builder                   # Use multi-stage builder for package installation with poetry
-WORKDIR /app                                              # All next steps are relative to the /app/ folder inside the container
-
-COPY pyproject.toml poetry.lock ./                        # Copy packaging metadata into /app/
-
-ENV POETRY_VIRTUALENVS_IN_PROJECT=true                    # Make sure the .venv folder is created inside /app/ (see below)
-
-RUN pip install --upgrade pip && \                        # Upgrade pip, install poetry, lightly install packages
-    pip install --no-cache-dir poetry && \
-    poetry install --without dev --no-root
-
-FROM python:3.13-slim AS runtime                          # The actual container runtime; what will be running when we spin it up
-WORKDIR /app                                              # All next steps are relative to the /app/ folder inside the container
-
-RUN apt-get update && \                                   # Install sox because VTC requires it. Remove cached package lists clutter
-    apt-get install -y sox && \
-    rm -rf /var/lib/apt/lists/*
-
-ENV VIRTUAL_ENV=/app/.venv \                              # Poetry virtual env folder
-    PATH="/app/.venv/bin:$PATH"                           # Add binaries to PATH for environment-specific discovery of Python executable
-
-COPY --from=poetry-builder ${VIRTUAL_ENV} ${VIRTUAL_ENV}  # Copy this stuff from the poetry builder into final image
-COPY --from=conda-builder /opt/conda /opt/conda           # Copy this stuff from conda builder into final image
-COPY src ./src                                            # Copy source code into /app/
-COPY vtc ./vtc                                            # Copy VTC submodule into /app/
-
-ENTRYPOINT ["python"]                                     # This combination of entrypoint and cmd will execute as "python -m src.cli"
-CMD ["-m", "src.cli"]
-```
-
-In the case of the original VTC, when the container is spun up and the entrypoint is called above, it continuously listens on Redis for requests to run VTC. When it runs VTC, it runs a subprocess (per file) that actually runs the model. Specifically, the code for that–somewhere inside the `VTC(ModelPlugin)` class–looks like this:
-
-```python
-...
-bash_script = f"""
-source {self.config.get("CONDA_ACTIVATE_FILE")}
-conda activate {self.config.get("CONDA_ENV_NAME")}
-{str(executable)} {str(file)} --device=gpu
-"""
-...
-result = subprocess.run(
-    ["bash", "-c", bash_script], cwd=output_dir, capture_output=True, text=True
-)
-```
-
 For completion I include the `ModelPlugin` interface class:
 ```python
 class ModelPlugin(ABC):
@@ -193,9 +139,61 @@ class ModelPlugin(ABC):
     @abstractmethod
     def run_model(self, dataset_dir: Path, output_dir: Path) -> None:
         return NotImplemented
-
 ```
 
+## Step 3. Add a DockerFile
+In the [overview](https://github.com/LAAC-LSCP/analysis-service/wiki/Overview) we noted that models are run in Docker, in a containerized environment. Such a container is defined by its DockerFile. For example, the current VTC model has a DockerFile that's a good example:
+
+```DockerFile
+FROM continuumio/miniconda3:latest AS conda-builder       # Use multi-stage for lighter images. This stage sets up Conda packages
+COPY vtc/voice-type-classifier ./voice-type-classifier/   # Copy the VTC folder into /voice-type-classifier/
+RUN cd ./voice-type-classifier && \                       # cd into said folder and create the conda environment
+    conda env create -f vtc.yml
+
+FROM python:3.13-slim AS poetry-builder                   # Use multi-stage builder for package installation with poetry
+WORKDIR /app                                              # All next steps are relative to the /app/ folder inside the container
+
+COPY pyproject.toml poetry.lock ./                        # Copy packaging metadata into /app/
+
+ENV POETRY_VIRTUALENVS_IN_PROJECT=true                    # Make sure the .venv folder is created inside /app/ (see below)
+
+RUN pip install --upgrade pip && \                        # Upgrade pip, install poetry, lightly install packages
+    pip install --no-cache-dir poetry && \
+    poetry install --without dev --no-root
+
+FROM python:3.13-slim AS runtime                          # The actual container runtime; what will be running when we spin it up
+WORKDIR /app                                              # All next steps are relative to the /app/ folder inside the container
+
+RUN apt-get update && \                                   # Install sox because VTC requires it. Remove cached package lists clutter
+    apt-get install -y sox && \
+    rm -rf /var/lib/apt/lists/*
+
+ENV VIRTUAL_ENV=/app/.venv \                              # Poetry virtual env folder
+    PATH="/app/.venv/bin:$PATH"                           # Add binaries to PATH for environment-specific discovery of Python executable
+
+COPY --from=poetry-builder ${VIRTUAL_ENV} ${VIRTUAL_ENV}  # Copy this stuff from the poetry builder into final image
+COPY --from=conda-builder /opt/conda /opt/conda           # Copy this stuff from conda builder into final image
+COPY src ./src                                            # Copy source code into /app/
+COPY vtc ./vtc                                            # Copy VTC submodule into /app/
+
+ENTRYPOINT ["python"]                                     # This combination of entrypoint and cmd will execute as "python -m src.cli"
+CMD ["-m", "src.cli"]
+```
+
+In the case of the original VTC, when the container is spun up and the entrypoint is called above, it continuously listens on Redis for requests to run VTC. When it runs VTC, it runs a subprocess (per file) that actually runs the model. Specifically, the code for that–somewhere inside the `VTC(ModelPlugin)` class–looks like this:
+
+```python
+...
+bash_script = f"""
+source {self.config.get("CONDA_ACTIVATE_FILE")}
+conda activate {self.config.get("CONDA_ENV_NAME")}
+{str(executable)} {str(file)} --device=gpu
+"""
+...
+result = subprocess.run(
+    ["bash", "-c", bash_script], cwd=output_dir, capture_output=True, text=True
+)
+```
 
 # Step 4. Add your Service to the `Docker-Compose.yml`
 `docker compose` lets us set up multi-container applications. Now that you want to add your ML model, you need to reference your container in `docker-compose.yml`. An example for the original VTC would be:
