@@ -1,6 +1,11 @@
 # Adding a New Model
 Adding a new model into the existing ecosystem is relatively simple, but requires some understanding of the moving parts. The parts have been designed with flexibility in mind, so whatever your model, you should be able to integrate it quite easily.
 
+# TODO: Model "Contract" with Echolalia and ChildProject
+The formal "contract" with the Echolalia, in the sense of design-by-contract programming, requires us to follow ChildProject closely.
+
+TODO: Mention there'll be helpers for this in the core package.
+
 # Example: Adding VTC 3.0
 Let's say we created a hypothetical new VTC 3.0 and wish to integrate it into the existing ecosystem.
 
