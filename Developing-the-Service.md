@@ -15,7 +15,7 @@ You can install the core package from [here](https://github.com/LAAC-LSCP/analys
 
 Typically, you would clone the repository and then activate the environment to start working
 ```bash
-git clone
+git clone git@github.com:LAAC-LSCP/analysis-service-core.git
 cd ./analysis-service-core
 eval $(poetry env activate)
 ```
