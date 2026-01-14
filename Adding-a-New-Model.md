@@ -1,10 +1,18 @@
 # Adding a New Model
-Adding a new model into the existing ecosystem is relatively simple, but requires some understanding of the moving parts. The parts have been designed with flexibility in mind, so whatever your model, you should be able to integrate it quite easily.
+Adding a new model into the existing ecosystem is quite simple, but requires some understanding of the moving parts. The parts have been designed with flexibility in mind, so whatever your model, you should be able to integrate it quite easily.
 
-# TODO: Model "Contract" with Echolalia and ChildProject
-The formal "contract" with the Echolalia, in the sense of design-by-contract programming, requires us to follow ChildProject closely.
+# Model "Contract" with Echolalia and ChildProject
+The formal "contract" with the Echolalia side of things is simple:
+* Models are defined in Echolalia "analytics types". You choose the model name, e.g., "vtc" there. This name is passed into tasks over the API, so that `task.model_name` corresponds to the name you chose. This name is matched up with the `Model` class inside the [core package](https://github.com/LAAC-LSCP/analysis-service-core)
+* Per ATOLs request, models must throw their outputs into the dataset, that is under `$DATASETS_DIR/{dataset_uid}/outputs/{task_uid}/`
 
-TODO: Mention there'll be helpers for this in the core package.
+## Things You Need Done
+The core package takes care of both these tasks. You yourself will have to
+1. Add a new `Queue` type in the core package
+2. Add a new `Model` in the core package
+3. In the core package, merge a `feat` commit to main (and merge the PR created by the GitHub-bot)
+4. In the Daemon project, update the core package `poetry add git+https://github.com/LAAC-LSCP/analysis-service-core.git`
+5. Inside the Daemon project, in `command_handlers.py`, add your model under `handle_run_task`
 
 # Example: Adding VTC 3.0
 Let's say we created a hypothetical new VTC 3.0 and wish to integrate it into the existing ecosystem.
