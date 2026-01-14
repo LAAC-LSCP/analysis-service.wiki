@@ -390,6 +390,8 @@ My approach to testing is:
 * * Get it working on some dummy audio (there's dummy audio files in e.g., `/tests/dummy_datasets` which I recommend volume mapping)
 * * Understand what happens when you call the model. Try changing your PWD and call the model from different places, on nested folders, flat folders etc.
 * * Assume the model will not clean up for you if something goes wrong, and that the outputs are not always all there
+* * Assume the model, if it fails (non-zero exit code), outputs logs into both STDERR and STDOUT
+* Use the core logger liberally
 * With this information you can create your test double. Here's a real example from VTC:
 ```
 # alice_mock.py
