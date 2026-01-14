@@ -233,5 +233,73 @@ The `CONDA_ENV_NAME` and `CONDA_ACTIVATE_FILE` have more to do with the fact tha
 The volume mappings are Docker's way of connecting the container-internal file system with the host's file system. Thus the two config files are kept in sync in real-time, and likewise for the datasets folder. For the Echolalia folder this is important, because we need the /outputs/ subdirectory to be updated in both container and host. The datasets folder is included because dataset changes need to be available across both host and container.
 
 # TODO: Updating Kubernetes cluster to use your model
-# TODO: (Recommended): Adding Testing
+# Adding Testing
+It can be quite tricky to test a machine learning model without a clear strategy. The best strategy is to treat the model as a black box that takes in certain inputs and creates certain outputs.
+
+## Steps
+My approach to testing is:
+* Understand the model by playing around with it on my own virtual machine (Google Cloud has a free 30-day trial with 300USD credits to go). See if you can start with a simple base image and progressively set up your container to handle the model
+* * Install the dependencies
+* * Get it working on some dummy audio (there's dummy audio files in e.g., `/tests/dummy_datasets` which I recommend volume mapping)
+* * Understand what happens when you call the model. Try changing your PWD and call the model from different places, on nested folders, flat folders etc.
+* * Assume the model will not clean up for you if something goes wrong, and that the outputs are not always all there
+* With this information you can create your test double. Here's a real example from VTC:
+```
+# alice_mock.py
+class ALICE_Mock(ALICE):
+    """
+    Test double for ALICE
+    """
+
+    def _run_subprocess(self, _: str, alice_dir: Path, file: Path) -> int:
+        # Here `output_dir` doubles as the present working directory
+        # in the subprocess call, which for ALICE, is where the outputs are
+        self._create_outputs(alice_dir, file)
+
+        return 0
+
+    def _create_outputs(self, alice_dir: Path, _: Path) -> None:
+        (alice_dir / "ALICE_output.txt").write_text(
+            "FileID   phonemes        syllables       words\n"
+            "1_1     117     56      36"
+        )
+        (alice_dir / "ALICE_output_utterances.txt").write_text(
+            "/app/ALICE/tmp_data/short/1_1_0000005080_0000015540.wav 15.12   \
+7.41    4.77"
+        )
+        (alice_dir / "diarization_output.rttm").write_text(
+            "SPEAKER 1_1 1 0.508 1.046 <NA> <NA> FEM <NA> <NA>"
+        )
+```
+This class mimicks the behaviour of ALICE, which is to create ALICE_output.txt, ALICE_output_utterances.txt, and diarization_output.rttm in the ALICE folder.
+
+At this point you might wonder why I'm using test doubles. Part of it is to separate the problem of managing inputs/outputs from running the model, and the other is development speed. Without test doubles I would get stuck waiting for models to finish running, or trying to make the container work on my local work laptop. More often than not I can get the model to work first-try in E2E testing by doing it this way.
+
+Using the test double is a little more involved, but you can basically copy the code from the existing repos with just a bit of renaming involved.
+
+## E2E Testing
+Once you're comfortable that your model will work well, it's time to E2E test. This is where you need to add your model to the in-memory database via the .yml files for the mock server, e.g., `database_1.yml`. What it does is mimick the task waiting on the Echolalia servers. When you run `docker-compose -f docker-compose.test.yml up` to bring up all the test services, the test daemon will get the task from the task server, forward it on Redis, to the new model you made. The model will then actually run on the real dataset(!) The datasets and their associated uids are found under `/tests/dummy_datasets`
+
+```yml
+# database_1.yml
+tasks:
+  - task_uid: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+    model_name: "vtc"
+    status_label: "pending"
+    user_uid: "d9c30005-ab97-4daa-bc34-c6ffc4caeeac"
+    dataset_name: "simple-test-dataset"
+    dataset_uid_label: "simple-test-dataset_d34200f0-07dc-48e7-8508-8436c5b20ed6"
+    created: "2025-12-18T12:50:45.705711+01:00"
+    modified: "2025-12-31T03:01:25.651183+01:00"
+    estimated_duration: 15
+```
+
+You then need to make sure to add your task id and model name to the E2E test at `/tests/tests/test_task_completions.py` to test if the model runs.
+
+# TODO: remove the timeout from that test
+
+If you changed the `docker-compose.yml` faithfully you will have volume mapped `tests/dummy_datasets` to `/app/dummy_datasets`. This means that as your model puts things into the output folder for the dataset, these changes will be reflected on your file system. This means that when take down your docker containers, the outputs will persist, and they can be inspected in the dummy datasets folder.
+
+This is also a good moment to check for idempotency; run your models to completion, check the datasets folder, run again, check again.
+
 # TODO: (Recommended): Integrating into CI pipeline
