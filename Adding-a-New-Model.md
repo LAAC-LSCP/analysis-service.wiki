@@ -23,37 +23,38 @@ The first step is to add a subfolder to the project. In the root of the project,
 ## Step 2. Add your code
 Add a `src` folder with your source code.
 
-It is **extremely highly** recommended to install the [core package](https://github.com/LAAC-LSCP/analysis-service-core) to make your model. We opted for a plugin architecture that hides all the details of the message queue and file movement. For Poetry, simply use `poetry add git@github.com:LAAC-LSCP/analysis-service.git`. It is recommended you install and use `click` as well.
+It is **mandatory** to install the [core package](https://github.com/LAAC-LSCP/analysis-service-core) to make your model. We opted for a plugin architecture, with the plugin interface hiding all the details of the message queue, logging, and file movement. For Poetry, simply use `poetry add git@github.com:LAAC-LSCP/analysis-service.git`. It is recommended you install and use `click` as well.
 
-A typical entrypoint using the core package might look like this
+A typical entrypoint using the core package looks like this
 
 ```python
 # src/cli
-import os
 from pathlib import Path
 
 import click
 from analysis_service_core.src.config import Config, EnvVar
-from analysis_service_core.src.redis.channels import ChannelName
+from analysis_service_core.src.redis.queue import Queue, QueueName
 
-from src.core.vtc_3 import VTC_3
+from src.core.vtc import VTC_3
 
 
 @click.command()
 def run_vtc_3():
     """
-    Run VTC 3.0 worker.
+    Run VTC_3 worker.
     """
     env_vars = {
         EnvVar(key="CONDA_ACTIVATE_FILE", type=Path),
         EnvVar(key="CONDA_ENV_NAME", type=str),
-        EnvVar(key="USE_GPU", type=bool),
+        EnvVar(key="VTC_3_FOLDER", type=Path),
     }
+    config = Config(env_vars)
+    queue = Queue(QueueName.RUN_VTC_3)
 
     vtc_3 = VTC_3(
-        subscribe_to_channel=ChannelName.RUN_VTC_3,
-        env_vars=env_vars,
-        skip_moving_files=False,
+        queue=queue,
+        config=config,
+        skip_moving_files=True,
     )
 
     vtc_3.run()
@@ -98,48 +99,163 @@ class VTC_3(ModelPlugin):
         return
 ```
 
-For completion I include the `ModelPlugin` interface class:
+<details>
+
+<summary>ModelPlugin implementation</summary>
+
 ```python
+import shutil
+from abc import ABC, abstractmethod
+from pathlib import Path
+from time import sleep
+from uuid import UUID
+
+from analysis_service_core.src import errors
+from analysis_service_core.src.config import Config
+from analysis_service_core.src.logger import LoggerFactory
+from analysis_service_core.src.redis.commands import CompleteTask, RunTask
+from analysis_service_core.src.redis.queue import Queue, QueueName
+
+logger = LoggerFactory.get_logger(__name__)
+
+
 class ModelPlugin(ABC):
+    """
+    Abstract base class for machine learning model plugins in the analysis service.
+
+    This class defines the interface and common logic for running models, handling
+    input/output directories,
+    processing tasks from a queue, and publishing results. Subclasses must implement
+    the `run_model` method to define model-specific execution logic.
+
+    Features:
+        - Polls a queue for incoming tasks and processes them.
+        - Handles dataset and output directory management.
+        - Publishes completion messages to a completion queue.
+        - Provides hooks for file movement and output folder management.
+        - Uses a preconfigured logger for status and error reporting.
+
+    Subclasses should implement:
+        - `run_model(dataset_dir: Path, output_dir: Path)`: The core model execution
+            logic.
+
+    Example:
+        class MyModel(ModelPlugin):
+            def run_model(self, dataset_dir: Path, output_dir: Path) -> None:
+                # Model-specific logic here
+                pass
+    """
+
+    _QUEUE_POLL_FREQ_S: int = 1
+    _queue: Queue
+    _completion_queue: Queue
+    _config: Config
+    _skip_moving_files: bool
+    _model_output_folder: Path | None = None
+
     def __init__(
         self,
-        subscribe_to_channel: ChannelName,
-        env_vars: Set[EnvVar],
+        queue: Queue,
+        config: Config,
         skip_moving_files: bool = False,
     ):
+        """
+        Initialize the model plugin with the given queue, configuration, and options.
+
+        Args:
+            queue (Queue): The queue from which to receive tasks for this model.
+            config (Config): The configuration object with environment settings.
+            skip_moving_files (bool, optional): If True, disables moving output files
+                after model run. Defaults to False.
+
+        Raises:
+            ValueError: If `skip_moving_files` is False and `model_output_folder` is
+                not set.
+        """
         self._validate(skip_moving_files)
+        self._reset_output_folder()
 
-        ... # Set some private attributes
+        logger.info("Starting model...")
+        self._queue = queue
+        self._completion_queue = Queue(QueueName.COMPLETE_TASK)
+        self._config = config
+        self._skip_moving_files = skip_moving_files
 
-    ...
+    def _validate(self, skip_moving_files: bool) -> None:
+        if not skip_moving_files and self.model_output_folder is None:
+            raise ValueError(
+                "If `skip_moving_files == False`, \
+`self.model_output_folder` must be set"
+            )
+
+    def _reset_output_folder(self) -> None:
+        if self.model_output_folder is not None:
+            shutil.rmtree(self.model_output_folder)
+            self.model_output_folder.mkdir(parents=True)
 
     def run(self) -> None:
-        for message in self._pubsub.listen():
-            data = self._pubsub.get_data_from_message(message)
+        command: dict = self._wait_for_message()
 
-            run_task = RunTask.from_dict(dict_repr=data)
+        run_task = RunTask.from_dict(dict_repr=command)
 
-            dataset_dir = self._get_dataset_dir(run_task)
-            output_dir = self._get_output_dir(run_task)
+        dataset_dir = self._get_dataset_dir(run_task)
+        output_dir = self._get_output_dir(run_task)
 
-            if not (dataset_dir).exists():
-                raise ValueError(
-                    f"Dataset '{run_task.dataset_uid_label}' not found in \
-'{self._config.get("DATASETS_DIR")}'"
-                )
+        if not dataset_dir.exists():
+            logger.error(
+                f"Dataset at '{str(dataset_dir)}' not found. Cannot run model."
+            )
 
-            try:
-                self.run_model(dataset_dir, output_dir)
+            return
 
-                if not self._skip_moving_files:
-                    self._move_files(run_task)
+        try:
+            self.run_model(dataset_dir, output_dir)
+        except Exception as e:
+            logger.error(f"Problem running model for task {str(command)}: {str(e)}")
 
-                print("Model ran successfully. Publishing to redis...")
-                self._pubsub.publish(
-                    ChannelName.COMPLETE_TASK, CompleteTask(task_id=run_task.task_id)
-                )
-            except Exception as e:
-                print(f"Problem running model for task {str(message)}: {str(e)}")
+            raise errors.RunModelFailed() from e
+
+        if not self._skip_moving_files:
+            self._move_files(run_task)
+
+        logger.info("Model ran successfully. Publishing to redis...")
+        self._completion_queue.enqueue(CompleteTask(task_id=run_task.task_id))
+
+    def _wait_for_message(self) -> dict:
+        command: dict | None = None
+
+        while command is None:
+            command = self._queue.dequeue()
+
+            sleep(self._QUEUE_POLL_FREQ_S)
+
+        return command
+
+    def _move_files(self, run_task: RunTask) -> None:
+        if self.model_output_folder is None:
+            return
+
+        final_output_dir: Path = self._get_final_output_dir(run_task)
+        final_output_dir.parent.mkdir(parents=True, exist_ok=True)
+
+        shutil.copytree(self.model_output_folder, final_output_dir, dirs_exist_ok=True)
+
+    def _get_dataset_dir(self, run_task: RunTask) -> Path:
+        dataset_uid = self._uid_label_to_uid(run_task.dataset_uid_label)
+
+        return self.config.dataset_dir / str(dataset_uid)
+
+    def _get_output_dir(self, run_task: RunTask) -> Path:
+        if self.model_output_folder is not None:
+            return self.model_output_folder
+
+        return self._get_final_output_dir(run_task)
+
+    def _get_final_output_dir(self, run_task: RunTask) -> Path:
+        return self._get_dataset_dir(run_task) / "outputs" / str(run_task.task_id)
+
+    def _uid_label_to_uid(self, uid_label: str) -> UUID:
+        return UUID(uid_label.split("_")[-1])
 
     @property
     def config(self) -> Config:
@@ -147,12 +263,35 @@ class ModelPlugin(ABC):
 
     @property
     def model_output_folder(self) -> Path | None:
-        return None
+        """
+        The working directory for model output files.
+
+        If set, this directory is used for intermediate or
+        final model outputs.
+        If None, the output directory is determined per task.
+        """
+        return self._model_output_folder
+
+    @model_output_folder.setter
+    def model_output_folder(self, value: Path) -> None:
+        self._model_output_folder = value
 
     @abstractmethod
     def run_model(self, dataset_dir: Path, output_dir: Path) -> None:
+        """
+        Run the model on the given dataset and write outputs to the specified directory.
+
+        Args:
+            dataset_dir (Path): Path to the input dataset directory.
+            output_dir (Path): Path to the output directory for model results.
+
+        Raises:
+            Exception: If the model run fails for any reason.
+        """
         return NotImplemented
 ```
+
+</details>
 
 ## Step 3. Add a DockerFile
 In the [overview](https://github.com/LAAC-LSCP/analysis-service/wiki/Overview) we noted that models are run in Docker, in a containerized environment. Such a container is defined by its DockerFile. For example, the current VTC model has a DockerFile that's a good example:
