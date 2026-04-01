@@ -1,0 +1,55 @@
+# Future Directions
+Here are a number of future directions this work could take. I won't be around to implement them. But maybe this document will be useful to future maintainers of the ELSI software.
+
+## Splitting the Repo (Low Priority)
+At present the analysis service is a monorepo. This has a few downsides:
+1. Visual clutter
+2. Obfuscated domain boundaries, and risks creating unnecessary coupling in the future
+3. Messy CI/CD
+4. Difficult versioning
+5. All config and documentation thrown together
+
+In the spirit of time and common wisdom, it's generally preferred we evolve the architecture slowly and start from something that just works and is as simple as possible. That is what I hoped to achieve, and I think it was a success. But had I been given more time I would split the software as follows:
+
+1. Repos for the models—these would all be rather similar. It's expected more models would be added in the future, therefore we should have a [template repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-template-repository) for models.
+2. A single "platform" repository—this would contain the actions for the actual deployment. Merging to main in model repositories would create PRs to this platform repository. This would run E2E tests. One could split further by having E2E tests into their own repository, but for simplicity I would just keep them in the platform repository.
+3. The core repository, which we know already exists.
+4. The repository for the service daemon.
+
+The actions I would structure like this:
+- Merging to main on analysis-service-core would not force-trigger PRs. If you update core, you would manually update the dependency in the daemon and/or models. The reasoning is that you can't just update the core dependency blindly; oftentimes code needs to be changed along with the udpate.
+- I would add some general integration tests to the model repos and run them for every PR. At present models are only tested in the E2E test suite.
+- Merge to main in model and daemon repos (presumably after passing CI tests) would (1) update associated images on image registry and (2) trigger a PR to the platform repository to use the updated images
+- Merging to main on platform would do an automated deployment
+
+But how would that work? Currently we just have a docker-compose file with the associated images, and it's manually edited. With this alternative setup I suggest you change a deployment configuration file with the models and their associated images, and run a deployment script that generates the associated docker-compose file. Now everything is automated.
+
+But this brings forth a serious problem. Developers won't have docker-compose files. It's standard practice—and it was done like this at my old job—to create a command line tool that reads the deployment configuration file. This means we have one more repository for a CLI tool that reads the deployment configuration and can spin up all the containers for you. This also lessens the requirement to understand Docker deeply.
+
+This is a fair bit of work, but it will automate every last piece of the software and will split this fairly complex thing into manageable chunks.
+
+## Changing the Orchestrator/Going Distributed (Low Priority)
+I actually leave this here to advise against picking anything other than Docker Swarm if it's on-prem. Let's say you went with the de-facto standard Kubernetes. You would almost certainly need a dedicated SRE just to manage a cluster running on it. But if you used a cloud, like AWS, you often have high-level abstractions like ECS that make working with such technologies rather easy.
+
+In fact, this is part of a larger point. If you wanted to go distributed, for a software like this, you would almost certainly want to use a cloud—without exaggeration, it'd be like renting a car versus building one from scratch.
+
+Note that, as a general rule, going distributed creates many new challenges. It should only be done if it's necessary. For some of these challenges, see the next section.
+
+## Improving Reliability (Low Priority)
+I have done very little to ensure high reliability. The Redis queues are as simple as they can be. If a service goes down, or a packet goes missing, or Redis itself goes down, then messages get lost and things will break a little. Since we're on a single machine, this is very unlikely to happen, and simple is always better in the beginning. But when you want to go distributed, timeouts will happen, outages will happen, packages will get lost and so on and so forth.
+
+You would want something a little better than Redis, a proper message broker like RabbitMQ is a good choice. It gives us acknowledgements, durability guarantees and better visibility.
+
+To better explore this problem I recommend starting with the chapter on event driven architecture in Fundamentals of Software Architecture (the O'Reilly bird book).
+
+## Improved Testing (Medium Priority)
+I think a major improvement is adding more test utilities in the core package. It will become clear over time what kind of boilerplate is repeatedly written to test models, and this is a good candidate for a testing module in the core package. Also mocks for Redis queues, ELSI API, and other complex components are desirable as fixtures from the core package.
+
+Another major point is to improve the granularity of tests. Following the wisdom of the test pyramid, it is best to have few highly integrated tests, and better to have many smaller ones. The same can be said for the E2E tests; at present we test that a model runs a dataset in its entirety. We don't have the framework to test that a model can run an inference through a single audio file. This points to a problem.
+
+This goes hand-in-hand with splitting up the repository. It makes writing CI code more manageable.
+
+## Improved Logging and Monitoring (High Priority)
+This one I'm not quite sure about. We have Docker logs, of course. I also decided to make use of Python's in-built support for fairly complex file logging. The next thing up would be something like Grafana Loki. I had in mind for metrics Prometheus, maybe not too important. For errors Sentry. But only because I had read a few chapters on these specifically and I have seen them mentioned a few times in the past.
+
+I rather regret that we don't have this yet. It's not hard to setup given what we already have. It is extremely important if you want to chase down bugs or understand performance of the system.
