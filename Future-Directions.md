@@ -58,3 +58,27 @@ From my reading, I get the impression that devops folks will tell you this is #1
 I rather regret that we don't have this yet. It's not hard to set it up given what we already have. It is extremely important if you want to chase down bugs or understand performance of the system.
 
 We also just want observability in general... How long do jobs take? What percentage fails and where usually? And so on.
+
+## REST API in Daemon (Relates to Cost)
+This one is a little controversial, especially with all the work that has been done getting a dedicated REST API on the ELSI site.
+
+There's three ways to go about giving new tasks to the daemon, for instance:
+- Use a message broker and throw a queue between the daemon and ELSI backend
+- Put a REST API in front of the daemon (less decoupled, and if daemon crashes this gets lost, but nice with the cost model)
+- A hybrid solution, possibly including what we already have
+
+It is often preferable to push events instantaneously than to have to ask for them ~every minute. This is certainly the case if information should be available immediately. It is also cleaner than coding this multi-threaded looping code, certainly easier to test.
+
+One strong use case for setting up this architectural change is getting costs, particularly well-suited for the HTTP solution. The notion of "cost" belongs to the ELSI subdomain. The notion of cost, however, builds on the notion of "model effort", which is a shared notion across model subdomains—that is to say, VTC "knows" this concept of effort for itself and carries all the application logic. The cost of a task is probably just `remaining_effort * some_constant + another_constant` for a task (that is, just a function of the remaining effort), which the daemon can help us calculate. So for the event storm:
+
+- A user goes on the webpage
+- Info is fetched via HTTP from the ELSI backend
+- ELSI backend asks Daemon for effort of task (either use queue or HTTP)
+- Daemon asks model for effort of task by putting a `GetEffort` command on a Redis effort queue for that specific model. This gets you e.g., total effort for task, effort completed, total progress (fraction of the previous two)
+- A model service listening in on the queue picks up the the message, notes the task id and finds the folder, and calculates
+(question: why queuess when a simple pubsub seems simpler? answer: if you used a pubsub, you'd have potentially several models subscribed. They all pick up the message. Now only one of them **should** report back, right? But if the task hasn't yet started, you don't have any way of knowing "who should report". Task id hasn't been picked up yet, for instance)
+- Effort of task is returned to the daemon (queue)
+- Daemon sends effort back to ELSI backend (queue or HTTP)
+- ELSI backend calculates cost from effort and completes request
+
+Now a hybrid solution is also possible. Give the daemon a REST API for getting effort, and keep the polling for stuff that doesn't need to be handled instantaneously/on the fly (such as the daemon getting new tasks). It is quite nice.
