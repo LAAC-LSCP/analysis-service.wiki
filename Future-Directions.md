@@ -83,5 +83,5 @@ One strong use case for setting up this architectural change is getting costs, p
 
 Now a hybrid solution is also possible. Give the daemon a REST API for getting effort, and keep the polling for stuff that doesn't need to be handled instantaneously/on the fly (such as the daemon getting new tasks). It is quite nice.
 
-## Rewrite Model Scripts
+## Rewrite Model Scripts (Medium Priority)
 There is an issue at https://github.com/LAAC-LSCP/analysis-service/issues/91 on the problem. Essentially, some model scripts are limiting our ability to report progress, resume tasks, and calculate costs at the right level of granularity.
