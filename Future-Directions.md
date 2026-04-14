@@ -85,3 +85,8 @@ Now a hybrid solution is also possible. Give the daemon a REST API for getting e
 
 ## Rewrite Model Scripts (Medium Priority)
 There is an issue at https://github.com/LAAC-LSCP/analysis-service/issues/91 on the problem. Essentially, some model scripts are limiting our ability to report progress, resume tasks, and calculate costs at the right level of granularity.
+
+## Bring back the Echolalia Outputs Folder
+See https://github.com/LAAC-LSCP/analysis-service/issues/55
+
+It's a small change for the service, but a bigger one for the ELSI side of things. But it could maybe simplify their code, I'm guessing.
