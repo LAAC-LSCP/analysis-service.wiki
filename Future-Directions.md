@@ -83,6 +83,11 @@ One strong use case for setting up this architectural change is getting costs, p
 
 Now a hybrid solution is also possible. Give the daemon a REST API for getting effort, and keep the polling for stuff that doesn't need to be handled instantaneously/on the fly (such as the daemon getting new tasks). It is quite nice.
 
+## Spawn Containers (Low Priority)
+Later we might want to add auto-scaling. But we need to change the logic employed by the daemon slightly, to automatically spin up the ML containers. This is a bit more complex in terms of bookkeeping and handling and detecting container failure, which is why I started with the much simpler model of containers grabbing jobs off of queues. I think we should only consider this option if we have a lot of active jobs/users, or if we have a few but very impatient users.
+
+One intriguing idea is that we could distribute the task over several containers which each run on parts of the dataset—this way a whole dataset could be processed in a matter of minutes, depending on the scale of the cluster. Again, this adds a ton of complexity, so only do this if it's a requirement.
+
 ## Rewrite Model Scripts (Medium Priority)
 There is an issue at https://github.com/LAAC-LSCP/analysis-service/issues/91 on the problem. Essentially, some model scripts are limiting our ability to report progress, resume tasks, and calculate costs at the right level of granularity.
 
