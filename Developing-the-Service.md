@@ -8,7 +8,7 @@ All the existing services have the same workflow. They both depend on `tox` for 
 For formatting; `black .`, sorting imports; `isort .`, PEP-compliancy; `flake8 .` and `autoflake .`, and typechecking; `mypy .`
 
 ## Poetry
-`poetry add [package name]` to add a package. `poetry remove [package name]` to remove it.
+`poetry add [package name]` to add a package. `poetry remove [package name]` to remove it. `poetry update [package name` for updating. Add the `--dev` flag for dev dependencies. `poetry lock` to update the lock file.
 
 # Working on the Core Package
 You can install the core package from [here](https://github.com/LAAC-LSCP/analysis-service-core). This core package is used by all the sub-repos. You might want to fix a bug or add a feature to this core package, but to truly test it against its consumers (that is, the packages in this repo), you need to follow a few steps.
@@ -34,7 +34,7 @@ the build is now referenced by a path on the local filesystem. In the container 
 In this case, the fastest workflow would be to make a feature branch in the core package and push to the GitHub remote. Then you can reference the core package by a specific branch or commit instead. This will also work inside the container.
 
 ```
-# Specific tag
+# Specific tag. Prefer this to have more control over possibly breaking changes
 poetry add git+https://github.com/LAAC-LSCP/analysis-service-core.git@v1.0.0
 
 # Specific commit
@@ -61,15 +61,22 @@ Note that this may fail if you haven't constructed the corresponding network yet
 
 To run the services
 ```bash
-docker compose -f docker-compose.yml up`
+docker compose -f docker-compose.yml up
 ```
 
 Finally to stop the services
 ```bash
-docker compose -f docker-compose.yml down`
+docker compose -f docker-compose.yml down
 ```
 
 ## Docker Desktop
 Docker Desktop–developed by the Docker Foundation–is a GUI that makes working with containers much, much easier. I recommend using it to easily inspect container metadata, filesystems, logs, and so on.
 
-# TODO: Kubernetes
+## Docker Swarm
+Our orchestrator for the time being is Docker Swarm. Once setup, it is very similar to Docker Compose, but it also gives us (1) auto-restarting of crashed containers (2) zero-downtime deployments.
+
+One problem with Docker Swarm is that it does not play very well with `docker-compose`. I therefore recommend having a separate VMs for development and testing that uses docker-compose, and leave Swarm only for production. If you do want to change Swarm/infrastructure around the code, we might want some sort of staging server to do this on, or in any case you will want to have a separate VM to do such work on.
+
+To initialise a swarm `docker swarm init`
+To list swarm nodes `docker node ls`
+To deploy from a docker-compose file `docker stack deploy -c docker-compose.yml [stack name]`
