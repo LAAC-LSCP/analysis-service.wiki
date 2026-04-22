@@ -63,4 +63,9 @@ pipx install isort
 pipx install mypy
 pipx install flake8
 pipx install autoflake
+
+pipx ensurepath
+
+source ~/.bashrc
 ```
+
