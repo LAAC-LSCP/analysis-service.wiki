@@ -45,3 +45,22 @@ Note that this certain rules can overshadow this rule, e.g., if you have a `Host
 You also need to add the ssh public key to the VM itself under the `authorized_keys` file.
 
 Click the remote explorer icon on the sidebar (left sidebar by default). Click the arrow next to your vm to connect. Now you can cook.
+
+### Install the Rest
+Install pipx
+
+```bash
+sudo apt install -y pipx
+pipx ensurepath
+```
+
+And the CI tools
+
+```bash
+pipx install poetry
+pipx install black
+pipx install isort
+pipx install mypy
+pipx install flake8
+pipx install autoflake
+```
