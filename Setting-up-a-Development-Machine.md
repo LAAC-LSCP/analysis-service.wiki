@@ -31,7 +31,7 @@ And now you should be ready for development.
 ### Connect VSCode to your Development Machine
 Things are a little more streamlined if you connect your IDE as well. I use VSCode together with the Remote - SSH extension.
 
-Add this to your local `~/.ssh/config`
+Add this to your local `~/.ssh/config`, remember to add 
 
 ```
 Host my-elsi-dev-vm
@@ -39,5 +39,9 @@ Host my-elsi-dev-vm
     User <your-remote-username (use `whoami` to see)>
     IdentityFile <~/.ssh/your-gcp-private-key (e.g., ~/.ssh/id_ed25519)>
 ```
+
+Note that this certain rules can overshadow this rule, e.g., if you have a `Host *` block further up above this one.
+
+You also need to add the ssh public key to the VM itself under the `authorized_keys` file.
 
 Click the remote explorer icon on the sidebar (left sidebar by default). Click the arrow next to your vm to connect. Now you can cook.
