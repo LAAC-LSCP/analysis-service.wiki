@@ -1,0 +1,43 @@
+I've noticed these containers don't tend to work on many types of machines. For instance, my M3 Macbook doesn't play well, in part due to the newer ARM architecture, and in part due to the lack of OS support for certain dependencies in the Dockerfiles.
+
+In any case, I'm struggling to build these files locally.
+
+For this reason I personally prefer working on a virtual machine. The big 3 cloud providers—AWS, GCP and Azure—offer offer pretty nice free tiers with plenty of credit. Remember to get in the habit of shutting down your VM after using it.
+
+Once you have a new VM provisioned. Let's say it's a Ubuntu/Debian machine. Start by adding docker and docker compose to your VM.
+
+```bash
+sudo apt update
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker $USER
+```
+
+Now we want to clone the repository. Let's clone into your home directory since it's just a bare VM
+```bash
+cd
+sudo apt install -y git
+```
+
+It appears that sometimes git is already added by default (e.g., on GCP).
+
+Before we can clone you need to set up SSH authentication. I won't go into the details, but they can be found [here](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)
+
+```bash
+git clone git@github.com:LAAC-LSCP/analysis-service.git
+```
+
+And now you should be ready for development.
+
+### Connect VSCode to your Development Machine
+Things are a little more streamlined if you connect your IDE as well. I use VSCode together with the Remote - SSH extension.
+
+Add this to your local `~/.ssh/config`
+
+```
+Host my-elsi-dev-vm
+    HostName <your-vm-external-ip>
+    User <your-remote-username (use `whoami` to see)>
+    IdentityFile <~/.ssh/your-gcp-private-key (e.g., ~/.ssh/id_ed25519)>
+```
+
+Click the remote explorer icon on the sidebar (left sidebar by default). Click the arrow next to your vm to connect. Now you can cook.
