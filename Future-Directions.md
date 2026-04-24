@@ -29,6 +29,8 @@ But how would that work? Currently we just have a docker-compose file with the a
 
 But this brings forth a serious problem. Developers won't have docker-compose files. It's standard practice—and it was done like this at my old job—to create a command line tool that reads the deployment configuration file. This means we have one more repository for a CLI tool that reads the deployment configuration and can spin up all the containers for you. This also lessens the requirement to understand Docker deeply. But this kind of tool should always just be a thin wrapper around compose... It generates the compose file, spins up containers. Up, down. Nothing more.
 
+This is a lot of work. It's standard, but we shouldn't cargo cult our way to something that's too complex for a small lab. So I leave it up to you.
+
 ## Changing the Orchestrator/Going Distributed (Low Priority)
 I actually leave this here to advise against picking anything other than Docker Swarm if we stay on-prem. Let's say you went with the de-facto standard Kubernetes. You would almost certainly need a dedicated SRE just to manage a cluster running on it. But if you used a cloud, like AWS, you often have high-level abstractions like ECS that make working with such technologies rather easy.
 
@@ -51,13 +53,6 @@ I think a major improvement is adding more test utilities in the core package. I
 Another major point is to improve the granularity of tests. Following the wisdom of the test pyramid, it is best to have few highly integrated tests, and better to have many smaller ones. The same can be said for the E2E tests; at present we test that a model runs a dataset in its entirety. We don't have the framework to test that a model can run an inference through a single audio file. This points to a problem.
 
 This goes hand-in-hand with splitting up the repository. It makes writing CI code more manageable.
-
-## Improved Logging and Monitoring (High Priority)
-From my reading, I get the impression that devops folks will tell you this is #1 priority, and the #1 thing many teams ignore. We have Docker logs, of course. I also decided to make use of Python's in-built support for fairly complex file logging. The next thing up would be something like Grafana Loki. I had in mind for metrics Prometheus, maybe not too important. For errors Sentry. But only because I had read a few chapters on these specifically and I have seen them mentioned a few times in the past.
-
-I rather regret that we don't have this yet. It's not hard to set it up given what we already have. It is extremely important if you want to chase down bugs or understand performance of the system.
-
-We also just want observability in general... How long do jobs take? What percentage fails and where usually? And so on.
 
 ## REST API in Daemon (Relates to Cost)
 This one is a little controversial, especially with all the work that has been done getting a dedicated REST API on the ELSI site.
