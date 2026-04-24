@@ -44,7 +44,31 @@ Note that this certain rules can overshadow this rule, e.g., if you have a `Host
 
 You also need to add the ssh public key to the VM itself under the `authorized_keys` file.
 
-Click the remote explorer icon on the sidebar (left sidebar by default). Click the arrow next to your vm to connect. Now you can cook.
+```bash
+mkdir -p ~/.ssh
+chmod 700 ~/.ssh
+echo "MY PUBLIC KEY" >> ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+```
+In the cloud it can also typically be configured with the VM via a user interface.
+
+Back in VSCode, press the remote explorer icon on the sidebar (left sidebar by default). Click the arrow next to your vm to connect. Now you can cook.
+
+### Setting up Logging and Monitoring
+We could open port 3000 and 19999 to ingress traffic, but it's not secure. Grafana has password protection, but NetData has nothing by default.
+
+We will use an SSH tunnel to connect to port 19999 (NetData for monitoring) and 3000 (Grafana for logging). In the background or a separate terminal run
+```bash
+ssh -L 19999:localhost:19999 my-elsi-dev-vm
+```
+
+And likewise
+```bash
+ssh -L 3000:localhost:3000 my-elsi-dev-vm
+```
+
+Now go to http://localhost:19999/ and click on (skip and use the dashboard anonymously) for NetData.
+Go to http://localhost:3000/ and use username "admin" and the `GRAFANA_PASSWORD` in your .env.test file to login for Grafana.
 
 ### Install the Rest
 Install pipx
