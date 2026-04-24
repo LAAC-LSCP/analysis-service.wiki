@@ -69,3 +69,29 @@ pipx ensurepath
 source ~/.bashrc
 ```
 
+### Systemd to Auto-Start the Containers on Boot
+You might want to test out the auto-start behavior of the production machine. You can mimick it easily.
+
+Save the below to `/etc/systemd/system/echoservice.service`. It can be useful if you don't want to have to start it up each time.
+
+```
+[Unit]
+Description=Echoservice Docker Compose
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/path/to/elsi/repo (where the dockerfile is)
+ExecStart=/usr/bin/docker compose --env-file .env.test -f docker-compose.dev.yml up -d
+ExecStop=/usr/bin/docker compose --env-file .env.test -f docker-compose.dev.yml down
+
+[Install]
+WantedBy=multi-user.target
+```
+
+You could even configure it to wipe the outputs folder on startup
+```
+ExecStartPre=/bin/rm -rf /path/to/outputs/ (outputs are found in .../analysis-service/tests/dummy_datasets/*/outputs)
+```
