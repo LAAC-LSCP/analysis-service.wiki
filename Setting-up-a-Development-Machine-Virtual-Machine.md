@@ -80,9 +80,17 @@ sudo apt install -y pipx
 pipx ensurepath
 ```
 
+Python as well. The easiest way turned out to just use uv's Python installer.
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv python install 3.13
+```
+
 And the CI tools
 
 ```bash
+pipx install tox
 pipx install poetry
 pipx install black
 pipx install isort
@@ -124,3 +132,6 @@ ExecStartPre=/bin/rm -rf /path/to/outputs/ (outputs are found in .../analysis-se
 
 ### Future -- Watching Changes
 At present I run `docker compose` with the `--build` flag when I make changes, because we don't actually volume map our code into it. For development containers this would be ideal. If this is a real pain point, consider making a PR to add some development-only DockerFiles that do this volume mapping.
+
+### Future -- Automating This
+This is the kind of approach that guarantees what's called a "snowflake server"—not good. Preseed might be a good tool to automate this stuff for when you want to provision a new machine with all this configuration.
