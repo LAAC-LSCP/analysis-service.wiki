@@ -47,13 +47,6 @@ You would want something a little better than Redis, a proper message broker lik
 
 To better explore this problem I recommend starting with the chapter on event driven architecture in Fundamentals of Software Architecture (the O'Reilly bird book).
 
-## Improved Testing (Medium Priority)
-I think a major improvement is adding more test utilities in the core package. It will become clear over time what kind of boilerplate is repeatedly written to test models, and this is a good candidate for a testing module in the core package. Also mocks for Redis queues, ELSI API, and other complex components are desirable as fixtures from the core package.
-
-Another major point is to improve the granularity of tests. Following the wisdom of the test pyramid, it is best to have few highly integrated tests, and better to have many smaller ones. The same can be said for the E2E tests; at present we test that a model runs a dataset in its entirety. We don't have the framework to test that a model can run an inference through a single audio file. This points to a problem.
-
-This goes hand-in-hand with splitting up the repository. It makes writing CI code more manageable.
-
 ## REST API in Daemon (Relates to Cost)
 This one is a little controversial, especially with all the work that has been done getting a dedicated REST API on the ELSI site.
 
