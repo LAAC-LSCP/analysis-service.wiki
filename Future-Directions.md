@@ -84,10 +84,10 @@ One intriguing idea is that we could distribute the task over several containers
 ## Rewrite Model Scripts (Medium Priority)
 There is an issue at https://github.com/LAAC-LSCP/analysis-service/issues/91 on the problem. Essentially, some model scripts are limiting our ability to report progress, resume tasks, and calculate costs at the right level of granularity.
 
-## Bring back the Echolalia Outputs Folder
+## Bring back the Echolalia Outputs Folder (Low Priority)
 See https://github.com/LAAC-LSCP/analysis-service/issues/55
 
 It's a small change for the service, but a bigger one for the ELSI side of things. But it could maybe simplify their code, I'm guessing.
 
-## Benchmarking
+## Benchmarking (Medium to High Priority)
 It is discussed in [this issue](https://github.com/LAAC-LSCP/analysis-service/issues/111). Suffice it to say, it's easy to get started, but the topic of benchmarking is vast, and a lot of work could be done in this domain. I would say that there are very strong research motivations to include benchmarking.
