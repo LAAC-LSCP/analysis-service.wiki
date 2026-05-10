@@ -47,6 +47,11 @@ You would want something a little better than Redis, a proper message broker lik
 
 To better explore this problem I recommend starting with the chapter on event driven architecture in Fundamentals of Software Architecture (the O'Reilly bird book).
 
+## Multiple Replicas (Low Priority)
+Relates to improving reliability. There is an idea on this in [#24](https://github.com/LAAC-LSCP/analysis-service/issues/24) with an idea to let Redis handle distributed bookkeeping, like heartbeats and whatnot—of course this is just one idea. Needless to say, with such bookkeeping in place it is possible to have several replicas of services running at the same time.
+
+This lets us significantly improve orchestration. Note that this isn't a 100% guarantee that they won't step on each other's toes, and from what I know about distributed systems, it's impossible under most circumstances to have such a guarantee. However, with idempotency—which our models have AND we have tests for this!—this is not such a big problem. Needless to say, there's a lot of complexity that comes with this bookkeeping. Maybe it can be hidden away inside the core package. Still, I doubt it's an easy feature to implement.
+
 ## REST API in Daemon (Relates to Cost)
 This one is a little controversial, especially with all the work that has been done getting a dedicated REST API on the ELSI site.
 
