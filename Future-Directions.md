@@ -40,6 +40,13 @@ Anyway, if you wanted to go distributed, for a software like this, you would alm
 
 Note that, as a general rule, going distributed creates many new challenges. It should only be done if it's necessary. For some of these challenges, see the next section.
 
+### Notes on a private/hybrid cloud model
+I should note that if you go to a private cloud or hybrid cloud model, you might want to think about leveraging many of the microservices offered by cloud providers. These microservices are incredibly well-designed, secure, general and interoperable to the extent that they might be a good fit if you want to do many generic ML tasks. A good example is AWS (the dominant cloud provider), which offers services and abstractions to handle data ingestion, data storage, benchmarking and the ML model lifecycle (see e.g., the AWS Certified AI Practitioner course material to get a better sense of the ecosystem). However, we have our own ecosystem—with ChildProject doubling as a kind of storage and data transformation engine abstraction—and this may not lock in perfectly with these services.
+
+Just a sidenote, but I have heard the claim that cloud providers doesn't meet regional compliance standards, but these claims need to be more closely investigated by a legal expert—for instance, AWS specifically has availability zones within which you can operate your entire infrastructure, and it's a known problem (largely solved I imagine).
+
+Now indeed we have hand-rolled our own ways of doing things, but if you want to make ELSI an extremely reliable and sophisticated SaaS—or PaaS, if you want other labs to deploy their own ELSI—with more capabilities to boot, then leveraging the infrastructure and platform services offered by cloud providers may be a good fit. My personal opinion is that a cloud-cooperative approach and upskilling of engineering staff to manage it will carry numerous operational and research opportunities into the lab setting.
+
 ## Improving Reliability (Low Priority)
 I have done very little to ensure high reliability. The Redis queues are as simple as they can be. If a service goes down, or a packet goes missing, or Redis itself goes down, then messages get lost and things will break a little. Since we're on a single machine, this is very unlikely to happen, and simple is always better in the beginning. But when you want to go distributed, timeouts will happen, outages will happen, packages will get lost and so on and so forth.
 
