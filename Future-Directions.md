@@ -52,6 +52,8 @@ Relates to improving reliability. There is an idea on this in [#24](https://gith
 
 This lets us significantly improve orchestration. Note that this isn't a 100% guarantee that they won't step on each other's toes, and from what I know about distributed systems, it's impossible under most circumstances to have such a guarantee. However, with idempotency—which our models have AND we have tests for this!—this is not such a big problem. Needless to say, there's a lot of complexity that comes with this bookkeeping. Maybe it can be hidden away inside the core package. Still, I doubt it's an easy feature to implement.
 
+On a more abstract note about idempotency, it's what allows our system to have eventual consistency. And we can in fact achieve the trio of (eventual) consistency, availability and partition tolerance in this way—essentially a practical "AP" system.
+
 ## REST API in Daemon (Relates to Cost)
 This one is a little controversial, especially with all the work that has been done getting a dedicated REST API on the ELSI site.
 
