@@ -134,4 +134,4 @@ ExecStartPre=/bin/rm -rf /path/to/outputs/ (outputs are found in .../analysis-se
 At present I run `docker compose` with the `--build` flag when I make changes, because we don't actually volume map our code into it. For development containers this would be ideal. If this is a real pain point, consider making a PR to add some development-only DockerFiles that do this volume mapping.
 
 ### Future -- Automating This
-This is the kind of approach that guarantees what's called a "snowflake server"—not good. Preseed might be a good tool to automate this stuff for when you want to provision a new machine with all this configuration.
+This is the kind of approach that guarantees what's called a "snowflake server"—not good. `preseed` + `cloud-init` config script might be a good mix to automate this stuff for when you want to provision a new machine with all this configuration.
