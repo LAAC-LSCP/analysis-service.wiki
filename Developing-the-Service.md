@@ -1,6 +1,8 @@
 # Development
 If you're interested in developing for the package, there are several steps you need to know.
 
+Please also check out the wiki page on setting up your development virtual machine. If you're working on Mac or Windows you'll almost certainly want to set up a dedicated VM for E2E testing and debugging in an environment similar to production.
+
 # Working on a Service
 ## CI Checks Locally
 All the existing services have the same workflow. They both depend on `tox` for local CI checks and `poetry` for package management. `tox` will require you to install `black`, `isort`, `flake8`, `autoflake` and `mypy`. I recommend installing them system-wide via `pipx`. When they're installed just run `tox` from the root of the sub-project and the continuous integration checks, exactly as they are configured on GitHub, will kick in.
