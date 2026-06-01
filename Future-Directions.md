@@ -3,8 +3,20 @@ Here are a number of future directions this work could take. I won't be around t
 
 I am happy to say that the event-driven architecture we have is clean and flexible at present and seems to have been the right choice. It really has space to grow and mature. Any combination of the below changes can be made without much resistance.
 
+## Developer Experience/DevEx (Low Priority)
+I'd argue that the developer experience is a little bit rough right now for this stack. The points I make in "splitting the repo" relate to having a full-fledged platform for the purpose of development and deployment.
+
+Other small improvements, apart from creating a platform and splitting the repo:
+- Makefiles or bash scripts for e.g., environment setup, installation, "cleaning" of environment 
+- Bash script for setting up your terminal, e.g., a script that leverages more advanced `tmux` features
+- Configuration management. There's sophisticated tools for this, like Puppet, but even a manual setup script or `cloud-init` cloud config script.
+
+In fact, the experience can also be extended to unifying our work and that of AtolCD.
+
+The holy grail would be some private package that you can install that manages this all for you.
+
 ## Splitting the Repo (Low Priority)
-At present the analysis service is a monorepo. This has a few downsides:
+Related also to DevEx. At present the analysis service is a monorepo. This has a few downsides:
 1. Visual clutter
 2. Obfuscated domain boundaries, and risks creating unnecessary coupling in the future
 3. Messy CI/CD
