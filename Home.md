@@ -15,16 +15,16 @@ The core subdomain of this ecosystem implemented by us is the analysis service. 
 * The rule-based ChildProject acoustics pipeline
 * The W2V2-based speech maturity ("W2V2") ML model
 
-# Integration of the Analysis Service with Echolalia
+# Integration of the Analysis Service with ELSI
 Because ELSI's services and the analysis service run on the same machine, they share a filesystem. This is crucial, because the outputs of the analysis service are dropped into a dedicated folder at `$ECHOLALIA_FOLDER/outputs/`, and retrieved accordingly by ELSI, put into the corresponding dataset at `$DATASETS_FOLDER/{dataset_uid}/outputs/{task_uid}` (of course a distributed filesystem, like an S3 bucket or mount point, could also work for this purpose).
 
 Finally, ELSI manages the task domain as well. A task in this context encloses a model pass or other data transformation that needs to be run by the analysis service. Task objects in this domain can be updated by the analysis service through a RESTful web API.
 
 A typical event storm would be this:
-1. The analysis service daemon requests all tasks. It finds a pending task for VTC and sends a `RunTask` command over the Redis VTC queue. It simultaneously updates the task through a POST request to the Echolalia endpoint.
+1. The analysis service daemon requests all tasks. It finds a pending task for VTC and sends a `RunTask` command over the Redis VTC queue. It simultaneously updates the task through a POST request to the ELSI endpoint.
 2. A VTC worker subscribed to the VTC queue pops the task and starts running.
 3. The VTC worker completed, putting its outputs in the `$DATASETS_DIR/{dataset_uid}/outputs/task_uid/` folder. Once finished it sends a CompleteTask command over a Redis queue.
-4. The daemon, listening in on the completion channel, pops and handles the command, sending a status update to Echolalia via a POST request.
+4. The daemon, listening in on the completion channel, pops and handles the command, sending a status update to ELSI via a POST request.
 5. ELSI receives and handles this request, knowing the outputs are at `$DATASETS_DIR/{dataset_uid}/outputs/task_uid/`.
 
 # The Stack
@@ -36,8 +36,8 @@ A typical event storm would be this:
 - Docker Swarm: lightweight container orchestrator, which handles allocation of resources and pod failure.
 
 And for development...
-- ELSI mock server: a Flask-based mock server that mocks the real Echolalia API. Allows you to use a mock database to do write E2E tests mixing all the above components.
-- Tests: a separate test service for running E2E tests of the whole ecosystem.
+- Echolalia mock server: a Flask-based web server that mocks the real ELSI web server. Allows you to use a mock database for use in E2E tests.
+- Tests: a separate test service for running E2E tests of the whole ecosystem. At present they only run simple dummy models (like a word count model) to see that the event storm, outlined earlier, is working correctly. Model-specific E2E tests can be found in the model folders.
 
 We also have lightweight, very standard observability stack:
 - Promtail as a log collector, which ships them to Loki.
