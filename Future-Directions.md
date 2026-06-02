@@ -10,8 +10,7 @@ Other small improvements, apart from creating a platform and splitting the repo:
 - Makefiles or bash scripts for e.g., environment setup, installation, "cleaning" of environment 
 - Bash script for setting up your terminal, e.g., a script that leverages more advanced `tmux` features
 - Configuration management. There's sophisticated tools for this, like Puppet, but even a manual setup script or `cloud-init` cloud config script.
-- Scripts to create the repo structure for additional models
-- Additional actions, e.g., when the core package is updated, create a PR to update the core package version in all models
+- Scripts to automatically create the repo structure/boilerplate for additional models
 
 In fact, the experience can also be extended to unifying our work and that of AtolCD.
 
