@@ -7,7 +7,7 @@ I am happy to say that the event-driven architecture we have is clean and flexib
 I'd argue that the developer experience is a little bit rough right now for this stack. The points I make in "splitting the repo" relate to having a full-fledged platform for the purpose of development and deployment.
 
 Other small improvements, apart from creating a platform and splitting the repo:
-- Makefiles or bash scripts for e.g., environment setup, installation, "cleaning" of environment 
+- Makefiles or bash scripts for e.g., environment setup, installation, "cleaning" of environment, useful shortcuts
 - Bash script for setting up your terminal, e.g., a script that leverages more advanced `tmux` features
 - Configuration management. There's sophisticated tools for this, like Puppet, but even a manual setup script or `cloud-init` cloud config script.
 - Scripts to automatically create the repo structure/boilerplate for additional models
