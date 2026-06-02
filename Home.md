@@ -16,7 +16,7 @@ The core subdomain of this ecosystem implemented by us is the analysis service. 
 * The W2V2-based speech maturity ("W2V2") ML model
 
 # Integration of the Analysis Service with ELSI
-Because ELSI's services and the analysis service run on the same machine, they share a filesystem. This is crucial, because the outputs of the analysis service are dropped into a dedicated folder at `$ECHOLALIA_FOLDER/outputs/`, and retrieved accordingly by ELSI, put into the corresponding dataset at `$DATASETS_FOLDER/{dataset_uid}/outputs/{task_uid}` (of course a distributed filesystem, like an S3 bucket or mount point, could also work for this purpose).
+Because ELSI's services and the analysis service run on the same machine, they share a filesystem. This is crucial, because the outputs of the analysis service are dropped into a dedicated folder at `$ECHOLALIA_FOLDER/outputs/`, and retrieved accordingly by ELSI, put into the corresponding dataset at `$DATASETS_FOLDER/{dataset_uid}/outputs/{task_uid}` (of course a traditional network filesystem/mount points, or object storage like an S3 bucket, could also work for syncing these files).
 
 Finally, ELSI manages the task domain as well. A task in this context encloses a model pass or other data transformation that needs to be run by the analysis service. Task objects in this domain can be updated by the analysis service through a RESTful web API.
 
