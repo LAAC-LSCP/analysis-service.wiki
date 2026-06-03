@@ -45,7 +45,7 @@ But this brings forth a serious problem. Developers won't have docker-compose fi
 This is a lot of work. It's standard, but we shouldn't cargo cult our way to something that's too complex for a small lab. So I leave it up to you.
 
 ## Changing the Orchestrator/Going Distributed (Low Priority)
-I actually leave this here to advise against picking anything other than Docker Swarm if we stay on-prem. Let's say you went with the de-facto standard Kubernetes. You would almost certainly need a dedicated SRE just to manage a cluster running on it. But if you used a cloud, like AWS, you often have high-level abstractions like ECS that make working with such technologies rather easy.
+I actually leave this here to advise against picking anything other than Docker Swarm if we stay on-prem. Let's say you went with the de-facto standard Kubernetes. You would almost certainly need a dedicated SRE just to manage a cluster running on it. But if you used a cloud, like AWS, you often have high-level abstractions like ECS and EKS, that make working with such technologies rather easy—indeed, Kubernetes as a Service is a real thing!
 
 On a side-note, Docker Swarm is not ideal. It has very limited awareness of resources. I've noticed this trying to get it to allocate GPU memory and compute. When you have many more models than cores you might want to make the switch. I find it a bit clunky to work with alongside docker compose on a single machine, so much so that I got 2 development VMs for each use case. It is very limited, but at the same time our ML requirements are also not very complex. Time will tell if we need to switch.
 
