@@ -13,7 +13,7 @@ The core subdomain of this ecosystem implemented by us is the analysis service. 
 * The updated voice type classifier 2 (VTC2.0) ML model
 * The automatic linguistic unit count estimator (ALICE) ML model
 * The rule-based ChildProject acoustics pipeline
-* The W2V2-based speech maturity ("W2V2") ML model
+* The wav2vec-based speech maturity ("W2V2") ML model
 
 # Integration of the Analysis Service with ELSI
 Because ELSI's services and the analysis service run on the same machine, they share a filesystem. This is crucial, because the outputs of the analysis service are dropped into a dedicated folder at `$ECHOLALIA_FOLDER/outputs/`, and retrieved accordingly by ELSI, put into the corresponding dataset at `$DATASETS_FOLDER/{dataset_uid}/outputs/{task_uid}` (of course a traditional network filesystem/mount points, or object storage like an S3 bucket, could also work for syncing these files).
