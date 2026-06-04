@@ -60,6 +60,14 @@ You would want something a little better than Redis, a proper message broker lik
 
 To better explore this problem I recommend starting with the chapter on event driven architecture in Fundamentals of Software Architecture (the O'Reilly bird book).
 
+## More Observability (Low Priority)
+More logs, more metrics. Throw in alerts too, which we don't have. Maybe have Nginx serve the dashboards so you don't have to SSH/SSH tunnel into the production machine each time you want to see them.
+
+Also looking at failure rate, average time to finish a task, task throughput—all of this can be very informative.
+
+## Task Cancellation (Medium Priority)
+This is quite a big one. It's fairly easy to implement, maybe a week of work to do it well. The main concern, however, is having the cost model in place, because you want to reimburse the task—the amount depends on how much effort the model runner has already expended.
+
 ## Multiple Replicas (Low Priority)
 Relates to improving reliability. There is an idea on this in [#24](https://github.com/LAAC-LSCP/analysis-service/issues/24) with an idea to let Redis handle distributed bookkeeping, like heartbeats and whatnot—of course this is just one idea. Needless to say, with such bookkeeping in place it is possible to have several replicas of services running at the same time.
 
